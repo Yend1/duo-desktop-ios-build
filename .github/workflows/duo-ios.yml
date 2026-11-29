@@ -1,0 +1,29 @@
+name: Build Duo Desktop for iPhone
+on:
+  workflow_dispatch:
+  push:
+    tags: ['duo-ios-*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build device IPA
+        run: |
+          python3 -m venv "$RUNNER_TEMP/duo-build"
+          source "$RUNNER_TEMP/duo-build/bin/activate"
+          python -m pip install Pillow
+          bash ios/build-mac.sh
+          unzip -t dist/DuoDesktop.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DuoDesktop-iOS-${{ github.run_number }}
+          path: dist/DuoDesktop.ipa
+          if-no-files-found: error
